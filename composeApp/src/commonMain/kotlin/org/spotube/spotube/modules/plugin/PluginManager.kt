@@ -109,7 +109,7 @@ import spotube.composeapp.generated.resources.update_action_update
  * them.
  * 0.2.0: Plugins may request the host-provided NewPipe extraction API with the `newpipe` capability.
  */
-const val PLUGIN_API_VERSION = "0.2.0"
+const val PLUGIN_API_VERSION = "0.1.0"
 
 interface PluginProvider {
     val selectedMetadataPlugin: StateFlow<PluginService?>
