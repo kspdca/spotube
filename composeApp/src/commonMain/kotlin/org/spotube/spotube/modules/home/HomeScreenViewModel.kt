@@ -98,7 +98,7 @@ class HomeScreenViewModel(
         state.value = HomeScreenState.Loading
         val featuredItems = repository.featuredItems() ?: emptyList()
         val genres = repository.genres() ?: emptyList()
-        val firstGenreId = genres.firstOrNull()?.id
+        val firstGenreId = (genres.firstOrNull { it.parentId == null } ?: genres.firstOrNull())?.id
         val browseSections = mutableMapOf<String, List<MetadataBrowseSection>?>()
         val paginationStrategies = mutableMapOf<String, PaginationStrategy?>()
         if (firstGenreId != null) {

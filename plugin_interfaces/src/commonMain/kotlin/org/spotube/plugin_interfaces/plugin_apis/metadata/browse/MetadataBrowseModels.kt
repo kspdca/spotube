@@ -60,4 +60,8 @@ data class MetadataBrowseSection(
 data class MetadataBrowseGenre(
     val id: String,
     val name: String,
+    /** 二级标签：指向一级 genre 的 id。null / 缺省 = 一级 Tab（旧插件兼容）。 */
+    val parentId: String? = null,
+    /** 标签分组名（地区 / 语言 / 风格 / 场景…）。一级 genre 可为空。 */
+    val group: String? = null,
 )

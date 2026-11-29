@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -444,25 +445,83 @@ private fun GenreTabs(
     selectedGenreId: String?,
     onGenreSelected: (String) -> Unit
 ) {
-    val rowState = rememberLazyListState()
+    val topLevel = genres.filter { it.parentId == null }
+    val selected = genres.firstOrNull { it.id == selectedGenreId }
+    val activeParentId = selected?.parentId ?: selectedGenreId
+    val tags = genres.filter { it.parentId != null && it.parentId == activeParentId }
 
-    LazyRow(
-        state = rowState,
-        modifier = Modifier.dragScrollable(rowState),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        items(genres) { genre ->
-            MillenniumButton(
-                onClick = { onGenreSelected(genre.id) },
-                style = if (selectedGenreId == genre.id) {
-                    MillenniumButtonStyle.Primary
-                } else {
-                    MillenniumButtonStyle.Secondary
-                }
-            ) {
-                Text(genre.name)
+        val topRowState = rememberLazyListState()
+        LazyRow(
+            state = topRowState,
+            modifier = Modifier.dragScrollable(topRowState),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(topLevel) { genre ->
+                GenreChip(
+                    genre = genre,
+                    selected = activeParentId == genre.id,
+                    onClick = { onGenreSelected(genre.id) }
+                )
             }
         }
+
+        if (tags.isNotEmpty()) {
+            tags.groupBy { it.group.orEmpty() }.forEach { (group, groupTags) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (group.isNotBlank()) {
+                        Text(
+                            text = group,
+                            style = AppTheme.typography.bodySmall.copy(color = AppTheme.colors.muted),
+                            modifier = Modifier.padding(start = 16.dp, end = 6.dp)
+                        )
+                    }
+                    val rowState = rememberLazyListState()
+                    LazyRow(
+                        modifier = Modifier
+                            .weight(1f)
+                            .dragScrollable(rowState),
+                        contentPadding = PaddingValues(end = 16.dp, top = 2.dp, bottom = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(groupTags) { tag ->
+                            GenreChip(
+                                genre = tag,
+                                selected = selectedGenreId == tag.id,
+                                compact = true,
+                                onClick = { onGenreSelected(tag.id) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GenreChip(
+    genre: MetadataBrowseGenre,
+    selected: Boolean,
+    compact: Boolean = false,
+    onClick: () -> Unit
+) {
+    MillenniumButton(
+        onClick = onClick,
+        modifier = if (compact) Modifier.height(30.dp) else Modifier,
+        style = if (selected) {
+            MillenniumButtonStyle.Primary
+        } else {
+            MillenniumButtonStyle.Secondary
+        }
+    ) {
+        Text(genre.name)
     }
 }
