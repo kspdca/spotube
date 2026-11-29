@@ -52,7 +52,7 @@ val version = "6.0.0"
 // Installer metadata (packageVersion) must stay numeric, so it keeps using plain `version`.
 val betaNumber: Int? = null
 // Betas share the stable app id, so bump this for every beta: Android only updates to a higher versionCode.
-val buildNumber = 47
+val buildNumber = 48
 // Desktop icon channel; Android picks its icons via the stable/nightly product flavor. Use -Pnightly=true.
 val isNightly = providers.gradleProperty("nightly").map { it.toBoolean() }.getOrElse(false)
 val desktopIconDir = if (isNightly) "icons/nightly" else "icons/stable"
@@ -463,6 +463,9 @@ nucleus.application {
 
     nativeDistributions {
         packageName = bundleId
+        if (providers.gradleProperty("ksTempOut").map { it.toBoolean() }.getOrElse(false)) {
+            outputBaseDir.set(file("C:/Users/Administrator/AppData/Local/Temp/ksdist"))
+        }
         // User-facing name (.app bundle, DMG productName, Launchpad/Dock); packageName above is the reverse-DNS id.
         // The GraalVM DMG task reads only appName ?: packageName, not macOS.packageName
         appName = if (isNightly) "Spotube Nightly" else "Spotube"
@@ -655,7 +658,8 @@ cargo {
     // Gobley defaults desktop to the debug profile, which ships an unstripped ~31 MB library
     if (isProductionBuild) jvmVariant = Variant.Release
     builds.jvm {
-        embedRustLibrary = (rustTarget == GobleyHost.current.rustTarget)
+        val skipRust = providers.gradleProperty("skipRust").map { it.toBoolean() }.getOrElse(false)
+        embedRustLibrary = !skipRust && (rustTarget == GobleyHost.current.rustTarget)
     }
 }
 

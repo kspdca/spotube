@@ -350,11 +350,17 @@ private fun HomeContent(
                         }
                     }
                 } else {
+                    val selectedIsTag = state.genres
+                        .firstOrNull { it.id == state.selectedGenreId }
+                        ?.parentId != null
+                    val wideGrid = state.selectedGenreId == "charts" || state.selectedGenreId == "multi"
                     items(currentSections) { section ->
                         HomeSection(
                             title = section.title,
                             subtitle = section.description,
-                            items = section.items
+                            items = section.items,
+                            grid = selectedIsTag || wideGrid,
+                            gridColumns = if (wideGrid) 10 else null
                         )
                     }
                 }
@@ -399,6 +405,8 @@ private fun HomeSection(
     title: String,
     subtitle: String? = null,
     items: List<MetadataBrowseItem>,
+    grid: Boolean = false,
+    gridColumns: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val rowState = rememberLazyListState()
@@ -419,23 +427,73 @@ private fun HomeSection(
             modifier = Modifier.padding(horizontal = header.horizontalPadding).offset(y = header.titleOffset)
         )
 
-        LazyRow(
-            state = rowState,
-            modifier = Modifier.dragScrollable(rowState),
-            contentPadding = PaddingValues(horizontal = header.horizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(header.itemSpacing),
-            verticalAlignment = Alignment.Top
-        ) {
-            items(items) { browseItem ->
-                when (browseItem) {
-                    is MetadataBrowseItem.Album -> AlbumCard(album = browseItem.data)
-                    is MetadataBrowseItem.Artist -> ArtistCard(artist = browseItem.data)
-                    is MetadataBrowseItem.Playlist -> PlaylistCard(playlist = browseItem.data)
-                    is MetadataBrowseItem.Track -> TrackCard(track = browseItem.data)
-                    is MetadataBrowseItem.User -> UserCard(user = browseItem.data)
+        if (grid) {
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val autoColumns = when {
+                    maxWidth >= 1100.dp -> 6
+                    maxWidth >= 820.dp -> 5
+                    maxWidth >= 560.dp -> 4
+                    maxWidth >= 380.dp -> 3
+                    else -> 2
+                }
+                val columns = when {
+                    gridColumns == null -> autoColumns
+                    maxWidth < 560.dp -> minOf(gridColumns, 4)
+                    maxWidth < 820.dp -> minOf(gridColumns, 6)
+                    else -> gridColumns
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = header.horizontalPadding),
+                    verticalArrangement = Arrangement.spacedBy(header.itemSpacing)
+                ) {
+                    items.chunked(columns).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(header.itemSpacing),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            rowItems.forEach { browseItem ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    BrowseCard(browseItem)
+                                }
+                            }
+                            repeat(columns - rowItems.size) {
+                                androidx.compose.foundation.layout.Spacer(
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyRow(
+                state = rowState,
+                modifier = Modifier.dragScrollable(rowState),
+                contentPadding = PaddingValues(horizontal = header.horizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(header.itemSpacing),
+                verticalAlignment = Alignment.Top
+            ) {
+                items(items) { browseItem ->
+                    BrowseCard(browseItem)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BrowseCard(browseItem: MetadataBrowseItem) {
+    when (browseItem) {
+        is MetadataBrowseItem.Album -> AlbumCard(album = browseItem.data)
+        is MetadataBrowseItem.Artist -> ArtistCard(artist = browseItem.data)
+        is MetadataBrowseItem.Playlist -> PlaylistCard(playlist = browseItem.data)
+        is MetadataBrowseItem.Track -> TrackCard(track = browseItem.data)
+        is MetadataBrowseItem.User -> UserCard(user = browseItem.data)
     }
 }
 
@@ -479,8 +537,8 @@ private fun GenreTabs(
                     if (group.isNotBlank()) {
                         Text(
                             text = group,
-                            style = AppTheme.typography.bodySmall.copy(color = AppTheme.colors.muted),
-                            modifier = Modifier.padding(start = 16.dp, end = 6.dp)
+                            style = AppTheme.typography.labelMedium.copy(color = AppTheme.colors.onSurfaceVariant),
+                            modifier = Modifier.padding(start = 16.dp, end = 8.dp)
                         )
                     }
                     val rowState = rememberLazyListState()
@@ -515,13 +573,16 @@ private fun GenreChip(
 ) {
     MillenniumButton(
         onClick = onClick,
-        modifier = if (compact) Modifier.height(30.dp) else Modifier,
+        modifier = if (compact) Modifier.height(34.dp) else Modifier,
         style = if (selected) {
             MillenniumButtonStyle.Primary
         } else {
             MillenniumButtonStyle.Secondary
         }
     ) {
-        Text(genre.name)
+        Text(
+            text = genre.name,
+            style = AppTheme.typography.bodyMedium
+        )
     }
 }
