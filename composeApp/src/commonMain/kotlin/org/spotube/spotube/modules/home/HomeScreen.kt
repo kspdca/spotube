@@ -573,7 +573,7 @@ private fun GenreChip(
 ) {
     MillenniumButton(
         onClick = onClick,
-        modifier = if (compact) Modifier.height(34.dp) else Modifier,
+        modifier = if (compact) Modifier.height(36.dp) else Modifier,
         style = if (selected) {
             MillenniumButtonStyle.Primary
         } else {
@@ -582,7 +582,11 @@ private fun GenreChip(
     ) {
         Text(
             text = genre.name,
-            style = AppTheme.typography.bodyMedium
+            style = AppTheme.typography.bodyMedium.copy(
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Medium,
+            )
         )
     }
 }
