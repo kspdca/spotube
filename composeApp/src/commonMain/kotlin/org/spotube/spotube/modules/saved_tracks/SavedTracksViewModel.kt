@@ -271,7 +271,7 @@ class SavedTracksViewModel(
                     }?.let { audioPlayerQueue.removeFromQueue(it) }
                 }
 
-                is TrackOptionsAction.ToggleFavorite -> {}
+                is TrackOptionsAction.ToggleFavorite -> toggleSavedTrack(track.id, isSaved = true)
                 is TrackOptionsAction.Download -> downloadManager.enqueue(track)
                 is TrackOptionsAction.ToggleBlacklist -> toggleTrackBlacklist(track)
                 is TrackOptionsAction.Share -> {
