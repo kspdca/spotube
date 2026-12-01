@@ -71,4 +71,9 @@ interface WebViewAPI: ZiplineService {
     fun postMessagesFlow(): Flow<String>
     /** Closes the WebView if this plugin opened it; otherwise does nothing. */
     fun exitWebView()
+    /**
+     * Closes this plugin's WebView and returns to the app home screen. Optional host extension:
+     * older hosts only implement [exitWebView]; callers must fall back to it.
+     */
+    fun exitWebViewToHome()
 }

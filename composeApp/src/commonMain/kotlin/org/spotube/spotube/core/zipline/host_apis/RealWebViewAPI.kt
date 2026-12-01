@@ -113,6 +113,13 @@ class RealWebViewAPI(
         }
     }
 
+    /** Closes this plugin's WebView and navigates back to the shell home route. */
+    override fun exitWebViewToHome() {
+        scope.launch(Dispatchers.Main) {
+            if (ownsWebView) webViewController.closeWebview(returnHome = true)
+        }
+    }
+
     private companion object {
         /** Scripts run synchronously, so a callback this late means the platform dropped it. */
         val SCRIPT_TIMEOUT = 15.seconds

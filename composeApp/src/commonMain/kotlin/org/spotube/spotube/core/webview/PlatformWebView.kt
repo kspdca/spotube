@@ -94,8 +94,12 @@ class WebViewController(val navigationCommands: NavigationCommands): KoinCompone
         this.cookieManager = cookieManager
     }
 
-    fun closeWebview() {
-        navigationCommands.pop(Routes.WebView)
+    fun closeWebview(returnHome: Boolean = false) {
+        if (returnHome) {
+            navigationCommands.navigateTo(Routes.Home)
+        } else {
+            navigationCommands.pop(Routes.WebView)
+        }
         endSession()
     }
 
