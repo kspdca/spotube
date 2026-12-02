@@ -24,6 +24,7 @@ import org.spotube.spotube.core.webview.webViewCookiesWithoutDomainAreUrlScoped
 import org.spotube.spotube.core.zipline.permissions.CookieDomainPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -55,8 +56,21 @@ class RealWebViewAPI(
     }
 
     override fun navigateToHTML(html: String) {
-        scope.launch {
-            webViewController.navigateToHTML(html, pluginId)
+        scope.launch(Dispatchers.Main) {
+            // 插件常见流程是 exitWebView() 后立刻 navigateToHTML()；关闭是异步的，
+            // 直接导航会抛 "WebView is already open" 并打崩进程。这里等关闭完成再重试。
+            repeat(20) {
+                val error = runCatching { webViewController.navigateToHTML(html, pluginId) }.exceptionOrNull()
+                if (error == null) return@launch
+                val alreadyOpen = error is IllegalStateException &&
+                    error.message?.contains("already open") == true
+                if (!alreadyOpen) {
+                    println("[RealWebViewAPI] navigateToHTML failed: ${error.message}")
+                    return@launch
+                }
+                delay(200)
+            }
+            println("[RealWebViewAPI] navigateToHTML gave up: WebView stayed open")
         }
     }
 
